@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Тест по физике (Твердые тела)</title>
+    <!-- Tailwind CSS (dark mode enabled by default) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            colors: {
+              neon: '#00f7ff', // неоново-бирюзовый
+            },
+            keyframes: {
+              glow: {
+                '0%, 100%': { boxShadow: '0 0 5px #00f7ff, 0 0 10px #00f7ff' },
+                '50%': { boxShadow: '0 0 15px #00f7ff, 0 0 25px #00f7ff' },
+              },
+            },
+            animation: {
+              'neon-glow': 'glow 1.5s infinite',
+            },
+          },
+        },
+      };
+    </script>
+    <!-- React & ReactDOM -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+      body {
+        font-family: 'Inter', sans-serif;
+        background-color: #0f172a;
+        color: #f1f5f9;
+      }
+      input[type='number']::-webkit-outer-spin-button,
+      input[type='number']::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+      }
+      input[type='number'] {
+        -moz-appearance: textfield;
+      }
+    </style>
+  </head>
+  <body class="bg-gray-900 text-gray-100 min-h-screen flex flex-col items-center justify-center p-4">
+    <div id="root" class="w-full max-w-2xl"></div>
+
+    <script type="text/babel">
+      const { useState, useEffect, useRef } = React;
+
+      const QUESTIONS_V1 = [
+        // Теоретические вопросы (7)
+        {
+          text: 'В чем отличие аморфных тел от кристаллических?',
+          type: 'multiple',
+          options: [
+            'Аморфные тела имеют упорядоченную структуру, кристаллические — нет',
+            'Аморфные тела не имеют определенной температуры плавления, кристаллические — имеют',
+            'Кристаллические тела всегда прозрачны, аморфные — нет',
+            'Аморфные тела обладают анизотропией, кристаллические — изотропией',
+          ],
+          correct: 1,
+        },
+        {
+          text: 'Что называют кристаллической решеткой?',
+          type: 'multiple',
+          options: [
+            'Совокупность молекул в аморфном теле',
+            'Пространственное расположение атомов, ионов или молекул в строго определенном порядке',
+            'Процесс плавления кристалла',
+            'Поверхность кристалла',
+          ],
+          correct: 1,
+        },
+        {
+          text: 'Какие виды кристаллических решеток вам известны?',
+          type: 'multiple',
+          options: [
+            'Ионная, атомная, молекулярная, металлическая',
+            'Пластичная, упругая, хрупкая',
+            'Линейная, квадратная, объемная',
+            'Тепловая, электрическая, магнитная',
+          ],
+          correct: 0,
+        },
+        {
+          text: 'Каким способом увеличивают прочность кристаллов?',
+          type: 'multiple',
+          options: [
+            'Нагреванием до температуры плавления',
+            'Введением примесей или созданием дефектов структуры',
+            'Охлаждением до абсолютного нуля',
+            'Облучением ультрафиолетом',
+          ],
+          correct: 1,
+        },
+        {
+          text: 'Что называют механическим напряжением?',
+          type: 'multiple',
+          options: [
+            'Силу, действующую на тело',
+            'Отношение модуля силы упругости к площади поперечного сечения',
+            'Удлинение тела под действием силы',
+            'Модуль Юнга',
+          ],
+          correct: 1,
+        },
+        {
+          text: 'Что такое модуль Юнга?',
+          type: 'multiple',
+          options: [
+            'Коэффициент пропорциональности между напряжением и относительным удлинением',
+            'Максимальное напряжение перед разрывом',
+            'Плотность материала',
+            'Температура плавления',
+          ],
+          correct: 0,
+        },
+        {
+          text: 'Охарактеризуйте процессы, происходящие с твердым телом при деформации, по диаграмме растяжений.',
+          type: 'multiple',
+          options: [
+            'Сначала упругая деформация, затем пластическая, затем разрыв',
+            'Только упругая деформация',
+            'Только пластическая деформация',
+            'Сначала разрыв, затем упругая деформация',
+          ],
+          correct: 0,
+        },
+        // Расчетные (3)
+        {
+          text: 'Проволока длиной 2 м, площадью сечения 2 мм² (2×10⁻⁶ м²) и модулем Юнга 2×10¹¹ Па удлинилась на 1 мм. Найдите силу упругости (в Н).',
+          type: 'numeric',
+          compute: () => {
+            const E = 2e11; // Па
+            const S = 2e-6; // м²
+            const l0 = 2; // м
+            const dl = 0.001; // м
+            const sigma = E * (dl / l0);
+            const F = sigma * S;
+            return Math.round(F);
+          },
+        },
+        {
+          text: 'Стальной стержень (E = 2×10¹¹ Па) длиной 5 м растягивается силой, создающей напряжение 4×10⁷ Па. Найдите удлинение (в мм).',
+          type: 'numeric',
+          compute: () => {
+            const E = 2e11;
+            const sigma = 4e7;
+            const l0 = 5;
+            const dl = (sigma / E) * l0; // в метрах
+            return Math.round(dl * 1000); // в мм
+          },
+        },
+        {
+          text: 'Пружина жесткостью k изготовлена из материала с E = 1×10¹¹ Па, длиной 1 м и площадью 1 мм² (1×10⁻⁶ м²). Найдите k (в Н/м).',
+          type: 'numeric',
+          compute: () => {
+            const E = 1e11;
+            const S = 1e-6;
+            const l0 = 1;
+            const k = (E * S) / l0;
+            return Math.round(k);
+          },
+        },
+      ];
+
+      const QUESTIONS_V2 = [
+        // Теоретические (вариант 2 — перетасованы ответы и некоторые формулировки)
+        {
+          text: 'Чем отличаются кристаллические тела от аморфных?',
+          type: 'multiple',
+          options: [
+            'Кристаллические тела не имеют четкой температуры плавления',
+            'Кристаллические тела имеют упорядоченную внутреннюю структуру',
+            'Аморфные тела всегда тверже',
+            'Кристаллические тела изотропны',
+          ],
+          correct: 1,
+        },
+        {
+          text: 'Кристаллическая решетка — это:',
+          type: 'multiple',
+          options: [
+            'Сетка из проволоки для опытов',
+            'Беспорядочное расположение частиц',
+            'Упорядоченная пространственная структура частиц',
+            'Оболочка кристалла',
+          ],
+          correct: 2,
+        },
+        {
+          text: 'Укажите типы кристаллических решеток:',
+          type: 'multiple',
+          options: [
+            'Электронная, нейтронная, протонная',
+            'Ионная, атомная, молекулярная, металлическая',
+            'Жидкая, газообразная, твердая',
+            'Одноатомная, двухатомная, многоатомная',
+          ],
+          correct: 1,
+        },
+        {
+          text: 'Прочность кристаллов можно повысить:',
+          type: 'multiple',
+          options: [
+            'Резким охлаждением',
+            'Добавлением примесей или внедрением дислокаций',
+            'Изменением цвета',
+            'Увеличением объема',
+          ],
+          correct: 1,
+        },
+        {
+          text: 'Механическое напряжение определяется как:',
+          type: 'multiple',
+          options: [
+            'σ = F/S',
+            'σ = E·Δl/l₀',
+            'σ = k·Δl',
+            'σ = ρ·g·h',
+          ],
+          correct: 0,
+        },
+        {
+          text: 'Модуль Юнга — это:',
+          type: 'multiple',
+          options: [
+            'Максимальное удлинение до разрыва',
+            'Коэффициент, связывающий напряжение и относительную деформацию',
+            'Плотность материала',
+            'Температурный коэффициент',
+          ],
+          correct: 1,
+        },
+        {
+          text: 'На диаграмме растяжения после упругой деформации следует:',
+          type: 'multiple',
+          options: [
+            'Мгновенный разрыв',
+            'Пластическая деформация',
+            'Сжатие',
+            'Ничего не происходит',
+          ],
+          correct: 1,
+        },
+        // Расчетные (вариант 2 — другие значения)
+        {
+          text: 'Проволока длиной 4 м, S = 1 мм² (1×10⁻⁶ м²), E = 2×10¹¹ Па, удлинилась на 2 мм. Найдите F (в Н).',
+          type: 'numeric',
+          compute: () => {
+            const E = 2e11;
+            const S = 1e-6;
+            const l0 = 4;
+            const dl = 0.002;
+            const sigma = E * (dl / l0);
+            const F = sigma * S;
+            return Math.round(F);
+          },
+        },
+        {
+          text: 'Алюминиевый стержень (E = 7×10¹⁰ Па) длиной 10 м под нагрузкой удлинился на 7 мм. Найдите напряжение (в МПа).',
+          type: 'numeric',
+          compute: () => {
+            const E = 7e10;
+            const l0 = 10;
+            const dl = 0.007;
+            const sigma = E * (dl / l0); // в Па
+            return Math.round(sigma / 1e6); // в МПа
+          },
+        },
+        {
+          text: 'Пружина из меди (E = 1.2×10¹¹ Па) длиной 2 м, S = 0.5 мм² (0.5×10⁻⁶ м²). Найдите k (в Н/м).',
+          type: 'numeric',
+          compute: () => {
+            const E = 1.2e11;
+            const S = 0.5e-6;
+            const l0 = 2;
+            const k = (E * S) / l0;
+            return Math.round(k);
+          },
+        },
+      ];
+
+      const App = () => {
+        const [step, setStep] = useState('intro'); // 'intro', 'disclaimer', 'test', 'results'
+        const [fullName, setFullName] = useState('');
+        const [grade, setGrade] = useState('10Б');
+        const [variant, setVariant] = useState('1');
+        const [currentQuestion, setCurrentQuestion] = useState(0);
+        const [answers, setAnswers] = useState(Array(10).fill(null));
+        const [timeLeft, setTimeLeft] = useState(90);
+        const [attemptSubmitted, setAttemptSubmitted] = useState(false);
+        const [tabSwitched, setTabSwitched] = useState(false);
+        const intervalRef = useRef(null);
+        const visibilityRef = useRef(null);
+
+        const questions = variant === '1' ? QUESTIONS_V1 : QUESTIONS_V2;
+
+        // Античит: отслеживание сворачивания вкладки
+        useEffect(() => {
+          const handleVisibilityChange = () => {
+            if (document.hidden && step === 'test' && !attemptSubmitted) {
+              setTabSwitched(true);
+              handleSubmit(true);
+            }
+          };
+
+          document.addEventListener('visibilitychange', handleVisibilityChange);
+          return () => {
+            document.removeEventListener('visibilitychange', handleVisibilityChange);
+          };
+        }, [step, attemptSubmitted]);
+
+        // Таймер
+        useEffect(() => {
+          if (step !== 'test') return;
+
+          if (timeLeft <= 0) {
+            handleNext();
+            return;
+          }
+
+          intervalRef.current = setInterval(() => {
+            setTimeLeft((prev) => {
+              if (prev <= 1) {
+                handleNext();
+                return 0;
+              }
+              return prev - 1;
+            });
+          }, 1000);
+
+          return () => clearInterval(intervalRef.current);
+        }, [step, currentQuestion]);
+
+        const handleNext = () => {
+          if (currentQuestion < 9) {
+            setCurrentQuestion(currentQuestion + 1);
+            setTimeLeft(90);
+          } else {
+            handleSubmit(false);
+          }
+        };
+
+        const handleSubmit = (isCheat = false) => {
+          if (attemptSubmitted) return;
+          setAttemptSubmitted(true);
+          clearInterval(intervalRef.current);
+
+          // Здесь можно отправить данные в Google Apps Script (заглушка)
+          // fetch('YOUR_APPS_SCRIPT_URL', { method: 'POST', body: JSON.stringify(payload) });
+
+          setStep('results');
+        };
+
+        const handleAnswerSelect = (index) => {
+          const newAnswers = [...answers];
+          newAnswers[currentQuestion] = index;
+          setAnswers(newAnswers);
+        };
+
+        const handleNumericInput = (value) => {
+          const num = Number(value);
+          if (!isNaN(num)) {
+            const newAnswers = [...answers];
+            newAnswers[currentQuestion] = num;
+            setAnswers(newAnswers);
+          } else if (value === '') {
+            const newAnswers = [...answers];
+            newAnswers[currentQuestion] = null;
+            setAnswers(newAnswers);
+          }
+        };
+
+        const currentQ = questions[currentQuestion];
+        const selectedAnswer = answers[currentQuestion];
+
+        if (step === 'intro') {
+          return (
+            <div className="w-full bg-gray-800 rounded-xl p-6 shadow-2xl">
+              <h1 className="text-2xl font-bold text-center mb-6 text-neon">Тест по физике</h1>
+              <p className="text-center mb-4">Учитель: Кунгозин Даулет Багдашұлы</p>
+              <div className="space-y-4">
+                <div>
+                  <label className="block mb-2">ФИ учащегося:</label>
+                  <input
+                    type="text"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    className="w-full p-2 rounded bg-gray-700 border border-gray-600 focus:outline-none focus:ring-2 focus:ring-neon"
+                    placeholder=""
+                  />
+                </div>
+                <div>
+                  <label className="block mb-2">Класс:</label>
+                  <select
+                    value={grade}
+                    onChange={(e) => setGrade(e.target.value)}
+                    className="w-full p-2 rounded bg-gray-700 border border-gray-600 focus:outline-none focus:ring-2 focus:ring-neon"
+                  >
+                    <option value="10Б">10Б</option>
+                    <option value="10Г">10Г</option>
+                    <option value="10Д">10Д</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block mb-2">Вариант:</label>
+                  <select
+                    value={variant}
+                    onChange={(e) => setVariant(e.target.value)}
+                    className="w-full p-2 rounded bg-gray-700 border border-gray-600 focus:outline-none focus:ring-2 focus:ring-neon"
+                  >
+                    <option value="1">Вариант 1</option>
+                    <option value="2">Вариант 2</option>
+                  </select>
+                </div>
+                <button
+                  onClick={() => setStep('disclaimer')}
+                  disabled={!fullName.trim()}
+                  className={`w-full py-2 rounded font-bold ${
+                    fullName.trim()
+                      ? 'bg-neon text-gray-900 hover:bg-cyan-300 transition'
+                      : 'bg-gray-700 text-gray-500 cursor-not-allowed'
+                  }`}
+                >
+                  Далее
+                </button>
+              </div>
+            </div>
+          );
+        }
+
+        if (step === 'disclaimer') {
+          return (
+            <div className="w-full bg-gray-800 rounded-xl p-6 shadow-2xl">
+              <h2 className="text-xl font-bold text-center mb-4 text-neon">Внимание!</h2>
+              <p className="mb-4">
+                При сворачивании окна браузера или переходе на другую вкладку тест будет автоматически завершен и засчитан как одна попытка.
+              </p>
+              <p className="mb-6">
+                На каждый вопрос дается 1.5 минуты. После окончания времени вы автоматически перейдете к следующему вопросу.
+              </p>
+              <button
+                onClick={() => {
+                  setStep('test');
+                  setTimeLeft(90);
+                }}
+                className="w-full py-2 bg-neon text-gray-900 rounded font-bold hover:bg-cyan-300 transition"
+              >
+                Начать тест
+              </button>
+            </div>
+          );
+        }
+
+        if (step === 'test') {
+          return (
+            <div className="w-full bg-gray-800 rounded-xl p-6 shadow-2xl">
+              <div className="flex justify-between items-center mb-4">
+                <span>Вопрос {currentQuestion + 1} из 10</span>
+                <span className="text-neon font-mono">{timeLeft} с</span>
+              </div>
+              <h2 className="text-lg mb-6">{currentQ.text}</h2>
+
+              {currentQ.type === 'multiple' ? (
+                <div className="space-y-3">
+                  {currentQ.options.map((opt, idx) => (
+                    <button
+                      key={idx}
+                      onClick={() => handleAnswerSelect(idx)}
+                      className={`w-full text-left p-3 rounded transition ${
+                        selectedAnswer === idx
+                          ? 'bg-neon text-gray-900 animate-neon-glow'
+                          : 'bg-gray-700 hover:bg-gray-600'
+                      }`}
+                    >
+                      {opt}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <div>
+                  <input
+                    type="number"
+                    value={selectedAnswer || ''}
+                    onChange={(e) => handleNumericInput(e.target.value)}
+                    placeholder="Введите целое число"
+                    className="w-full p-3 rounded bg-gray-700 border border-gray-600 focus:outline-none focus:ring-2 focus:ring-neon text-white"
+                  />
+                </div>
+              )}
+
+              <button
+                onClick={handleNext}
+                disabled={selectedAnswer === null || selectedAnswer === ''}
+                className={`w-full mt-6 py-2 rounded font-bold ${
+                  selectedAnswer !== null && selectedAnswer !== ''
+                    ? 'bg-neon text-gray-900 hover:bg-cyan-300 transition'
+                    : 'bg-gray-700 text-gray-500 cursor-not-allowed'
+                }`}
+              >
+                {currentQuestion < 9 ? 'Далее' : 'Завершить тест'}
+              </button>
+            </div>
+          );
+        }
+
+        if (step === 'results') {
+          let score = 0;
+          questions.forEach((q, i) => {
+            if (q.type === 'multiple') {
+              if (answers[i] === q.correct) score++;
+            } else {
+              if (answers[i] === q.compute()) score++;
+            }
+          });
+
+          return (
+            <div className="w-full bg-gray-800 rounded-xl p-6 shadow-2xl">
+              <h2 className="text-2xl font-bold text-center mb-6 text-neon">
+                {tabSwitched ? 'Попытка завершена (античит)' : 'Результаты теста'}
+              </h2>
+              <div className="space-y-3 text-lg">
+                <p>ФИ: {fullName}</p>
+                <p>Класс: {grade}</p>
+                <p>Вариант: {variant}</p>
+                <p>Баллы: {score} / 10</p>
+                <p>Попытка: 1</p>
+                {tabSwitched && (
+                  <p className="text-red-400 mt-4">
+                    Тест был прерван из-за перехода на другую вкладку или сворачивания окна.
+                  </p>
+                )}
+              </div>
+            </div>
+          );
+        }
+
+        return null;
+      };
+
+      const root = ReactDOM.createRoot(document.getElementById('root'));
+      root.render(<App />);
+    </script>
+  </body>
+</html>
